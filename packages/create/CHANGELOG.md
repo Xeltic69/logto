@@ -1,5 +1,7 @@
 # Change Log
 
+## 1.47.1
+
 ## 1.47.0
 
 ### Patch Changes

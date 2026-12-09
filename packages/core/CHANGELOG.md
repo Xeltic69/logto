@@ -1,5 +1,33 @@
 # Change Log
 
+## 1.47.1
+
+### Patch Changes
+
+- fdf4c0c: prevent legacy PBKDF2 password verification from blocking the event loop
+- 85e27a3: prevent organization roles and organization-scoped tokens from granting Management API access
+
+  Organization roles are scoped to organization templates and were never meant to carry Logto Management API permissions, matching the existing guard on user roles:
+
+  - `POST /api/organization-roles`, `POST /api/organization-roles/:id/resource-scopes`, and `PUT /api/organization-roles/:id/resource-scopes` now reject scopes belonging to the tenant's Management API resource with `422 role.management_api_scopes_not_assignable_to_organization_role` (scopes with the same name on customer-defined API resources remain assignable, and `DELETE` remains allowed).
+  - OIDC scope resolution for organization roles now excludes Management API resources for both user and machine-to-machine tokens.
+  - Management API authentication now rejects access tokens carrying a non-empty string `organization_id` claim with `403 auth.forbidden`. Custom JWT scripts that inject a non-empty `organization_id` string into global Management API tokens will also be rejected.
+
+- 2b29c19: tighten MFA checks in legacy interaction API sign-in
+
+  Submitting a legacy `/api/interaction` sign-in now also responds with `session.mfa.require_mfa_verification` (403) in these cases:
+
+  - The user's only MFA factors are email or phone verification codes, including ones from a verified primary email or phone.
+  - A user with `skipMfaOnSignIn` enabled adds another MFA factor, such as backup codes, without verifying an existing one. Sign-ins that add no factor can still skip MFA.
+  - The verified MFA factor is not one of the user's own factors.
+
+  The legacy API cannot verify email or phone codes, so users with no other MFA factor must use the Experience API in these cases. `availableFactors` in the response now lists email and phone code factors too, after any other factors.
+
+- d9bad8b: align legacy interaction API TOTP and identifier verification with the Experience API
+- 7162b4f: speed up the OpenAPI document endpoints
+
+  `/api/swagger.json` and `/api/.well-known/{management,experience,user}.openapi.json` merged their supplement documents in quadratic time, which held up every other request served by the same instance for a second or more. They are now assembled in linear time, about 10 times faster for `/api/swagger.json`, and the returned documents are unchanged.
+
 ## 1.47.0
 
 ### Minor Changes
